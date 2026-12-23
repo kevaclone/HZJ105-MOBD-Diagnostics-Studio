@@ -1,0 +1,6 @@
+{
+  "name": "HZJ105 MOBD Diagnostics Studio",
+  "description": "Complete C# J2534 PassThru diagnostic app, native zero-dependency Windows installer, M-OBD protocol lab, and 22-pin DLC1 pinout guide for the 1999 Toyota LandCruiser HZJ105.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
