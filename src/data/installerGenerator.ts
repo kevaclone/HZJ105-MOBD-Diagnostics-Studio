@@ -719,44 +719,122 @@ Global
 EndGlobal
 `;
 
-  const readme = `# ${cfg.appName} (${cfg.version})
+  const readme = `# ${cfg.appName}
 
-Pure C# WinForms diagnostic tool for a **1999 Toyota LandCruiser HZJ105** using a
-22-pin DLC1 to 16-pin OBD2 adapter cable and a **Mini VCI J2534** (\`MVCI32.dll\`) cable.
+A lightweight, pure C# WinForms diagnostic tool for the **1999 Toyota LandCruiser HZJ105** (Windows 7 SP1 – Windows 11, 32-bit x86) connecting through a **22-pin DLC1 to 16-pin OBD2 adapter** and a **Mini VCI J2534** (\`MVCI32.dll\`) cable.
 
-## Zero Third-Party Software Build (Windows 7 SP1 – Windows 11)
+Built strictly in **C# 5** using only built-in **.NET Framework 4.x** libraries—both the diagnostic app and its self-contained native Windows installer compile with Windows' preinstalled \`csc.exe\` and **zero third-party tools or NuGet packages**.
 
-1. Extract this ZIP archive to a folder (for example \`C:\\HZJ105Diag\`).
+---
+
+## Features
+
+- **J2534 PassThru v04.04 Engine** — Dynamic x86 loader for \`MVCI32.dll\` and any driver registered under \`HKLM\\SOFTWARE\\WOW6432Node\\PassThruSupport.04.04\`.
+- **Battery Voltage Check (\`READ_VBATT\`)** — Confirms your 22-pin-to-16-pin adapter delivers \`+B\` (12 V) and ground (\`E1\`) before probing ECUs.
+- **Toyota M-OBD / K-Line Diagnostics (10.4 kbps)** — Supports ISO 14230 Fast Init, ISO 14230 5-Baud Init, and ISO 9141 5-Baud Init with automatic module sweeping across Toyota ECU addresses (\`0x10\`, \`0x11\`, \`0x18\`, \`0x28\`, \`0x40\`, \`0x58\`, \`0x60\`).
+- **Session & Frame Tools** — \`TesterPresent (0x3E)\` keep-alive, DTC read/clear (\`0x13\`/\`0x14\` with OBD-II \`0x03\`/\`0x04\` fallback), M-OBD \`ReadDataByLocalIdentifier (0x21)\` scanner, raw hex frame sender with automatic ISO 14230 checksum, and log export.
+- **Offline Blink-Code Decoder** — Built-in lookup for:
+  - **Engine / Emission (\`TE1–E1\`)**
+  - **ABS (\`TC–E1\`)**
+  - **SRS Airbag (\`TC–AB\`)**
+  - **A442F ECT 4-Speed Auto (\`TT–E1\`, O/D switch ON)**
+- **Native Self-Contained Windows Installer** — Single-file C# installer (\`${setupExeName}\`) that embeds the app as a PE resource, creates Start Menu and Desktop shortcuts, checks for J2534 drivers, registers in **Add/Remove Programs**, and includes a clean \`/uninstall\` flow.
+
+---
+
+## Requirements
+
+- **OS:** Windows 7 SP1, Windows 8.1, Windows 10, or Windows 11
+- **Runtime:** .NET Framework 4.0–4.8 (preinstalled on modern Windows; built-in \`csc.exe\`)
+- **Hardware:**
+  - Toyota **22-pin DLC1 → 16-pin OBD2** adapter cable
+  - **Mini VCI J2534** cable with its 32-bit vendor driver (\`MVCI32.dll\` + FTDI USB-serial driver) installed
+
+> **Why x86 (32-bit) is required:** XHorse Mini VCI's \`MVCI32.dll\` is a 32-bit native library. A 64-bit .NET process cannot load it. Both \`Build-All.bat\` and \`HZJ105Diag.csproj\` enforce \`/platform:x86\`.
+
+---
+
+## Build & Install (Zero Third-Party Software)
+
+1. Download or clone this repository to a local folder (e.g. \`C:\\HZJ105Diag\`).
 2. Double-click **\`Build-All.bat\`**.
-   - It uses Windows' built-in \`%WINDIR%\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe\`.
-   - Zero Visual Studio, NuGet, WiX, Inno Setup, or NSIS installation required.
-3. Outputs created in \`dist\\\`:
-   - \`dist\\${exeName}\` — Standalone 32-bit (x86) diagnostic application.
-   - \`dist\\${setupExeName}\` — Self-contained native C# Windows Installer with embedded payload, shortcuts, Add/Remove Programs registration, and \`/uninstall\` support.
+   - Invokes \`%WINDIR%\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe\` directly.
+   - No Visual Studio, NuGet, WiX, Inno Setup, or NSIS required.
+3. Outputs are created in \`dist\\\`:
+   - \`dist\\${exeName}\` — Standalone x86 diagnostic application
+   - \`dist\\${setupExeName}\` — Native Windows installer with embedded payload
+4. Run \`dist\\${setupExeName}\` to install to \`%ProgramFiles(x86)%\\${cfg.productFolder}\`.
 
-## Why x86 (32-bit) Is Mandatory
+### Optional Build & Packaging Methods
 
-XHorse Mini VCI J2534 drivers (\`MVCI32.dll\`) are 32-bit native DLLs registered under:
-\`HKLM\\SOFTWARE\\WOW6432Node\\PassThruSupport.04.04\`
-A 64-bit .NET process cannot load \`MVCI32.dll\`. Both \`Build-All.bat\` and \`HZJ105Diag.csproj\` enforce \`x86\`.
+- **Visual Studio:** Open \`HZJ105Diag.sln\` and build **Release | x86**.
+- **Windows IExpress (built into Windows):** Wrap the setup into a native cabinet executable:
+  \`\`\`bat
+  iexpress /N Installer\\HZJ105Diag.sed
+  \`\`\`
 
-## 1999 HZJ105 Hardware Reality Check
+### Command-Line Flags
 
-- The 1999 HZJ105 **1HZ** 4.2L diesel engine uses a **mechanical rotary injection pump**.
-- On many base HZJ105 trucks, the engine-bay 22-pin DLC1 \`OP2\` / \`SIL\` pin is unpopulated or only wired to auxiliary modules (ABS, SRS, immobilizer, depending on market and trim).
-- Always click **Read +B Voltage** first to confirm your 22-pin-to-16-pin adapter delivers 12 V from \`+B\` to OBD2 Pin 16 and ground from \`E1\` to Pins 4/5.
-- If **Sweep Modules** receives no M-OBD replies, use the built-in **Blink Codes (1HZ DLC1)** tab for \`TE1–E1\` / \`TC–E1\` flash diagnostics.
+| Binary | Flag | Purpose |
+| :--- | :--- | :--- |
+| \`${exeName}\` | \`/diag\` | Exports \`j2534_check.txt\` with process bitness and detected J2534 DLLs |
+| \`${setupExeName}\` | \`/silent\` | Unattended install using default options |
+| \`Uninstall.exe\` | \`/uninstall\` | Removes files, shortcuts, and Add/Remove Programs registry key |
 
-## Optional Visual Studio Build
+---
 
-Open \`HZJ105Diag.sln\` in Visual Studio and build with **Release | x86**.
+## 22-Pin DLC1 → 16-Pin OBD2 Pinout
 
-## Optional Windows IExpress Packaging
+| DLC1 Pin | OBD2 Pin | Signal | Notes |
+| :--- | :--- | :--- | :--- |
+| \`+B\` | Pin 16 | Switched +12 V | Powers Mini VCI; expect 12.2–12.8 V with IGN ON |
+| \`E1\` | Pins 4 & 5 | Ground | Chassis and signal ground reference |
+| \`OP2\` | Pin 7 | K-Line / \`SIL\` | Primary M-OBD serial line (verify a brass pin exists in DLC1) |
+| \`OP3\` | Pin 15 | L-Line (optional) | Used on some ISO 9141/14230 adapter cables |
+| \`TE1\` | — | Engine blink trigger | Bridge to \`E1\` with IGN ON |
+| \`TC\` | — | ABS / SRS blink trigger | Bridge to \`E1\` with IGN ON |
+| \`TT\` | — | A442F ECT blink trigger | Bridge to \`E1\` with O/D switch ON & IGN ON |
 
-Run the built-in Windows packager after \`Build-All.bat\`:
-\`\`\`bat
-iexpress /N Installer\\HZJ105Diag.sed
+---
+
+## 1999 HZJ105 / 1HD-T / A442F Hardware Notes
+
+- **Mechanical Injection Pump (1HZ / 1HD-T):** The 1999 HZJ105 1HZ and swapped 1HD-T use mechanical rotary pumps. Many base trucks have no serial K-line ECU connected to \`OP2\` for engine data—use **Read +B Voltage** first, then **Sweep Modules** to see which modules respond on your trim.
+- **Flashing Immobilizer Light After 1HD-T Swap:** Neither this tool nor Toyota Techstream can permanently code out the immobilizer through the DLC1 port. The chassis transponder/body ECU keeps flashing because the original fuel-pump immobilizer module is gone. Standard fixes are unplugging the standalone transponder ECU (if locks/starter-cut aren't routed through it) or removing/depinning the dash security indicator.
+- **Glow Plug Controller:** On 1HZ/1HD-T engines the pre-heat timer box is typically a standalone analog controller (not on the K-line bus). Diagnose the \`GLOW\` fusible link, relay output, dedicated coolant temp sender, and timer board capacitors/solder joints with a multimeter.
+- **Future A442F 4-Speed Auto Swap:** Hydraulic A442F gearboxes have no TCM. Electronic **ECT A442F** boxes output \`O/D OFF\` blink codes when bridging \`TT–E1\` (O/D switch ON, IGN ON) and clear by pulling the 10A \`DOME\` fuse for 10–30 seconds. All common ECT codes (\`31\`, \`41\`, \`42\`, \`46\`, \`61–64\`) are included in the app's **Blink Codes** tab.
+
+---
+
+## Project Structure
+
+\`\`\`text
+├── Build-All.bat                 # Zero-dependency csc.exe build script
+├── HZJ105Diag.csproj             # Optional Visual Studio project (x86)
+├── HZJ105Diag.sln                # Optional Visual Studio solution
+├── src/
+│   ├── Program.cs                # Entry point & /diag registry check
+│   ├── App.config                # .NET 4.0–4.8 runtime config
+│   ├── app.manifest              # x86 & Windows 7–11 manifest
+│   ├── J2534/
+│   │   ├── J2534Native.cs        # SAE J2534-1 v04.04 P/Invoke wrapper
+│   │   └── J2534Registry.cs      # PassThruSupport.04.04 enumerator
+│   ├── Protocol/
+│   │   ├── MobdProtocol.cs       # Toyota M-OBD / KWP2000 & ISO 9141
+│   │   └── BlinkCodes.cs         # Engine, ABS, SRS & A442F ECT codes
+│   └── UI/
+│       └── MainForm.cs           # WinForms desktop interface
+└── Installer/
+    ├── NativeSetup.cs            # Self-contained C# installer/uninstaller
+    ├── setup.manifest            # UAC elevation & OS compatibility
+    └── HZJ105Diag.sed            # Optional built-in Windows IExpress file
 \`\`\`
+
+---
+
+## Disclaimer
+
+Use diagnostic and DTC-clearing functions responsibly. Always verify wiring continuity with a multimeter before connecting adapter cables, and disconnect the battery for 90+ seconds before inspecting any SRS airbag connectors.
 `;
 
   return [
